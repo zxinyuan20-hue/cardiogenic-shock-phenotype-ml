@@ -1,0 +1,166 @@
+study:
+  name: "Cardiogenic_Shock_Phenotype_ML"
+  target_journal: "BMC Medical Informatics and Decision Making"
+  version: "G1_v1.0"
+  random_seed: 42
+  landmark_hours: 24
+
+databases:
+  host: "localhost"
+  port: 5432
+  user: "postgres"
+  password_env: "PGPASSWORD"
+  cohorts:
+    mimiciv:
+      dbname: "mimiciv"
+      role: "development_internal_validation"
+      sql: "sql/01_mimiciv_cs.sql"
+    eicu:
+      dbname: "eicu"
+      role: "external_validation_multicenter"
+      sql: "sql/02_eicu_cs.sql"
+    nwicu:
+      dbname: "mimiciv"
+      role: "external_validation_independent"
+      sql: "sql/03_nwicu_cs.sql"
+
+outcomes:
+  primary_1: "hosp_mortality"
+  primary_2_event: "hosp_mortality_28d"
+  primary_2_time: "hosp_survival_days_28d"
+  secondary_1: "prolonged_icu_7d"
+  additional_sensitivity:
+    - "icu_mortality"
+    - "rrt_any"
+
+core_lab_features:
+  # Universal 0-24h demographics + 13 routine labs available across ALL 3 databases (MIMIC-IV, eICU, NWICU)
+  - "age"
+  - "wbc_max"
+  - "hemoglobin_min"
+  - "platelets_min"
+  - "creatinine_max"
+  - "bun_max"
+  - "bilirubin_max"
+  - "sodium_min"
+  - "potassium_max"
+  - "chloride_max"
+  - "bicarbonate_min"
+  - "aniongap_std"
+  - "glucose_max"
+  - "calcium_min"
+
+extended_vitals_features:
+  # Additional 0-24h vitals + lactate for MIMIC-IV & eICU sensitivity/incremental comparison
+  - "hr_mean"
+  - "sbp_min"
+  - "mbp_min"
+  - "resp_rate_mean"
+  - "spo2_min"
+  - "temp_mean"
+  - "shock_index_mean"
+  - "lactate_max"
+
+clustering_features:
+  # Locked Option A: universal 14 core features (age + 13 routine labs)
+  - "age"
+  - "wbc_max"
+  - "hemoglobin_min"
+  - "platelets_min"
+  - "creatinine_max"
+  - "bun_max"
+  - "bilirubin_max"
+  - "sodium_min"
+  - "potassium_max"
+  - "chloride_max"
+  - "bicarbonate_min"
+  - "aniongap_std"
+  - "glucose_max"
+  - "calcium_min"
+
+v2_full_clustering_features:
+  # V2 Tier-1 full physiological + hemodynamic + routine lab features (22 features, MIMIC-IV & eICU)
+  - "age"
+  - "hr_mean"
+  - "sbp_min"
+  - "mbp_min"
+  - "pulse_pressure_mean"
+  - "shock_index_mean"
+  - "resp_rate_mean"
+  - "spo2_min"
+  - "temp_mean"
+  - "wbc_max"
+  - "hemoglobin_min"
+  - "platelets_min"
+  - "creatinine_max"
+  - "bun_max"
+  - "bilirubin_max"
+  - "sodium_min"
+  - "potassium_max"
+  - "chloride_max"
+  - "bicarbonate_min"
+  - "aniongap_std"
+  - "glucose_max"
+  - "calcium_min"
+
+v2_tier1_prognostic_extra:
+  # Dynamic hemodynamic variability + perfusion + 0-24h organ support (for Tier 1 prognostic ML ONLY, NOT clustering)
+  - "sex_male"
+  - "hr_range"
+  - "sbp_range"
+  - "mbp_range"
+  - "shock_index_max"
+  - "lactate_max"
+  - "ph_min"
+  - "urineoutput_24h"
+  - "gcs_min"
+  - "n_vasoactive_24h"
+  - "mechvent_24h"
+  - "rrt_24h"
+  - "hx_ami"
+  - "hx_hf"
+  - "hx_afib"
+  - "hx_ckd"
+
+plausibility_bounds:
+  age: [18, 100]
+  hr_min: [20, 220]
+  hr_mean: [20, 240]
+  hr_max: [20, 260]
+  sbp_min: [30, 260]
+  sbp_mean: [35, 260]
+  sbp_max: [40, 300]
+  dbp_min: [15, 180]
+  dbp_mean: [20, 180]
+  mbp_min: [20, 200]
+  mbp_mean: [25, 200]
+  mbp_max: [30, 240]
+  resp_rate_mean: [4, 60]
+  resp_rate_max: [4, 80]
+  spo2_min: [40, 100]
+  spo2_mean: [50, 100]
+  temp_mean: [30.0, 43.0]
+  gcs_min: [3, 15]
+  ph_min: [6.5, 7.8]
+  baseexcess_min: [-40.0, 30.0]
+  urineoutput_24h: [0.0, 15000.0]
+  wbc_max: [0.1, 200.0]
+  hemoglobin_min: [2.0, 24.0]
+  hematocrit_min: [6.0, 75.0]
+  platelets_min: [1.0, 1500.0]
+  creatinine_max: [0.1, 30.0]
+  bun_max: [1.0, 250.0]
+  bilirubin_max: [0.05, 60.0]
+  albumin_min: [0.5, 7.0]
+  ast_max: [1.0, 25000.0]
+  alt_max: [1.0, 25000.0]
+  sodium_min: [100.0, 185.0]
+  sodium_max: [100.0, 185.0]
+  potassium_max: [1.5, 12.0]
+  chloride_max: [65.0, 150.0]
+  bicarbonate_min: [3.0, 55.0]
+  aniongap_max: [1.0, 60.0]
+  glucose_max: [15.0, 1500.0]
+  calcium_min: [3.0, 20.0]
+  ptt_max: [10.0, 250.0]
+  lactate_max: [0.2, 35.0]

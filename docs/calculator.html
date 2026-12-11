@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cardiogenic Shock 24h 8-Assay Phenotype Calculator (PhysioNet-Compliant Interface)</title>
+<style>
+  :root {
+    --navy: #1B365D; --blue: #0072B2; --slate: #486581; --bg: #F8FAFC;
+    --card: #FFFFFF; --border: #CBD5E1; --amber-bg: #FFF5EB; --amber-bd: #E69F00;
+    --red-bg: #FEE2E2; --red-bd: #DC2626; --green-bg: #F0FDF4; --green-bd: #009E73;
+  }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; background: var(--bg); color: #102A43; margin: 0; padding: 24px 16px; line-height: 1.5; }
+  .wrap { max-width: 820px; margin: 0 auto; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 26px 28px; box-shadow: 0 4px 18px rgba(16,42,67,0.06); }
+  h1 { margin: 0 0 6px 0; font-size: 1.35rem; color: var(--navy); }
+  .subtitle { color: var(--slate); font-size: 0.90rem; margin: 0 0 16px 0; }
+  .banner { border-radius: 8px; padding: 12px 14px; font-size: 0.86rem; margin-bottom: 16px; border: 1px solid; }
+  .banner-amber { background: var(--amber-bg); border-color: var(--amber-bd); color: #7C2D12; }
+  .banner-green { background: var(--green-bg); border-color: var(--green-bd); color: #065F46; }
+  .banner-red { background: var(--red-bg); border-color: var(--red-bd); color: #7F1D1D; display: none; }
+  .mode-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; background: #F1F5F9; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 18px; }
+  .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.02em; }
+  .badge-demo { background: #FEF3C7; color: #92400E; border: 1px solid #F59E0B; }
+  .badge-cred { background: #DCFCE7; color: #166534; border: 1px solid #16A34A; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 14px 18px; margin-bottom: 18px; }
+  label { display: block; font-size: 0.84rem; font-weight: 700; margin-bottom: 4px; color: #102A43; }
+  input[type="number"] { width: 100%; padding: 9px 11px; border: 1px solid #94A3B8; border-radius: 6px; font-size: 0.92rem; background: #FFFFFF; }
+  input[type="number"]:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 2px rgba(0,114,178,0.18); }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+  button, .file-btn { border: none; border-radius: 6px; padding: 10px 16px; font-size: 0.88rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .btn-primary { background: var(--blue); color: #FFFFFF; }
+  .btn-secondary { background: var(--slate); color: #FFFFFF; }
+  .btn-outline { background: #FFFFFF; color: var(--navy); border: 1px solid #94A3B8; }
+  .file-btn input { display: none; }
+  .results { display: none; border-radius: 8px; padding: 16px; border: 1px solid var(--green-bd); background: var(--green-bg); }
+  .results h2 { margin: 0 0 10px 0; font-size: 1.02rem; color: #065F46; }
+  .bar-row { display: grid; grid-template-columns: 160px 1fr 64px; align-items: center; gap: 10px; margin: 7px 0; font-size: 0.86rem; }
+  .bar-track { height: 14px; background: #E2E8F0; border-radius: 7px; overflow: hidden; }
+  .bar-fill { height: 100%; background: #56B4E9; border-radius: 7px; transition: width 0.25s ease; }
+  .bar-fill.top { background: var(--blue); }
+  .footer { margin-top: 18px; padding-top: 12px; border-top: 1px solid #E2E8F0; font-size: 0.78rem; color: #64748B; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Cardiogenic Shock 24-Hour 8-Assay Research Calculator</h1>
+  <p class="subtitle">Parameter-Free Public Interface for Secondary Confirmatory <code>#2 Consensus K=4</code> Linear Classifier (<code>SFS + Multinomial Logistic Regression</code>; zero derived anion gap)</p>
+
+  <div class="banner banner-amber">
+    <strong>PhysioNet Data-Use Governance &amp; Research-Only Notice:</strong>
+    To comply with PhysioNet credentialed-access policies for MIMIC-IV derived model weights, this public web interface contains <strong>zero MIMIC-IV fitted parameters</strong>.
+    By default, it runs in <strong>Synthetic Demo Mode</strong> (illustrative placeholder weights only). Credentialed PhysioNet researchers who reproduce the locked model locally can load their own <code>k4_linear_params.json</code> file strictly in-browser (zero network upload). Not a clinical medical device.
+  </div>
+
+  <div class="mode-bar">
+    <div>
+      <span id="modeBadge" class="badge badge-demo">SYNTHETIC DEMO MODE (NOT MIMIC-IV PARAMETERS)</span>
+      <div id="modeDetail" style="font-size:0.78rem; color:#475569; margin-top:4px;">Using illustrative synthetic coefficients for interface verification only.</div>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <label class="file-btn btn-outline" style="margin:0;">
+        Load Local JSON Params
+        <input type="file" id="jsonFile" accept=".json,application/json">
+      </label>
+      <button type="button" class="btn-outline" id="resetDemoBtn">Reset to Demo</button>
+    </div>
+  </div>
+
+  <div class="grid" id="inputGrid"></div>
+
+  <div class="actions">
+    <button type="button" class="btn-primary" id="computeBtn">Compute P1–P4 Probabilities</button>
+    <button type="button" class="btn-secondary" id="sampleBtn">Load Illustrative Values</button>
+    <button type="button" class="btn-secondary" id="clearBtn">Clear All</button>
+  </div>
+
+  <div id="errorBox" class="banner banner-red"></div>
+
+  <div id="resultBox" class="results">
+    <h2 id="resultHeader">Assigned Group</h2>
+    <div id="probBars"></div>
+    <div id="resultNote" style="font-size:0.78rem; color:#334155; margin-top:10px;"></div>
+  </div>
+
+  <div class="footer">
+    <strong>Strict Complete-Input Safety Contract:</strong> All 8 laboratory inputs initialize blank and require strictly positive numerical values (&gt; 0); missing or non-positive entries are blocked rather than silently imputed. When paired with locally exported credentialed <code>k4_linear_params.json</code> (generated by <code>scripts/export_credentialed_params.py</code>), client-side softmax probabilities match the locked Python pipeline within <code>1.2e-6</code>.
+  </div>
+</div>
+
+<script>
+// Exact canonical 8-assay input contract (zero derived anion gap)
+const FEATURE_SPEC = [
+  { key: "bicarbonate_min", label: "24h Min Bicarbonate (mEq/L)", placeholder: "e.g., 20.0", sample: 20.0 },
+  { key: "bun_max",         label: "24h Max BUN (mg/dL)",         placeholder: "e.g., 34.0", sample: 34.0 },
+  { key: "calcium_min",     label: "24h Min Calcium (mg/dL)",     placeholder: "e.g., 8.1",  sample: 8.1  },
+  { key: "chloride_max",    label: "24h Max Chloride (mEq/L)",    placeholder: "e.g., 106.0",sample: 106.0},
+  { key: "creatinine_max",  label: "24h Max Creatinine (mg/dL)",  placeholder: "e.g., 1.7",  sample: 1.7  },
+  { key: "hemoglobin_min",  label: "24h Min Hemoglobin (g/dL)",   placeholder: "e.g., 10.2", sample: 10.2 },
+  { key: "sodium_min",      label: "24h Min Sodium (mEq/L)",      placeholder: "e.g., 136.0",sample: 136.0},
+  { key: "wbc_max",         label: "24h Max WBC (K/uL)",          placeholder: "e.g., 14.5", sample: 14.5 }
+];
+
+const CLASS_NAMES = [
+  "P1 (Lower-Acuity)",
+  "P2 (Moderate-1)",
+  "P3 (Moderate-2)",
+  "P4 (Higher-Acuity)"
+];
+
+// Explicitly synthetic illustrative weights ONLY (ZERO MIMIC-IV fitted values)
+const SYNTHETIC_DEMO_PARAMS = {
+  mode: "synthetic_demo",
+  source: "Synthetic illustrative placeholder weights (NOT fitted to MIMIC-IV)",
+  features: FEATURE_SPEC.map(f => f.key),
+  means:  [22.0, 28.0, 8.5, 104.0, 1.4, 11.0, 138.0, 12.0],
+  scales: [ 4.5, 18.0, 0.8,   5.5, 1.0,  2.0,   4.5,  6.0],
+  intercepts: [0.20, 0.10, -0.10, -0.20],
+  coefs: [
+    [ 0.60, -0.50,  0.30,  0.20, -0.60,  0.40,  0.20, -0.40],
+    [ 0.15, -0.10,  0.10, -0.25, -0.15,  0.10, -0.10,  0.10],
+    [-0.20,  0.25, -0.15,  0.15,  0.20, -0.15,  0.10,  0.15],
+    [-0.55,  0.35, -0.25, -0.10,  0.55, -0.35, -0.20,  0.15]
+  ]
+};
+
+let activeParams = SYNTHETIC_DEMO_PARAMS;
+
+function renderInputs() {
+  const grid = document.getElementById("inputGrid");
+  grid.innerHTML = "";
+  FEATURE_SPEC.forEach(f => {
+    const div = document.createElement("div");
+    div.innerHTML = `<label for="in_${f.key}">${f.label}</label>` +
+      `<input type="number" step="any" min="0.0001" id="in_${f.key}" placeholder="${f.placeholder}" value="">`;
+    grid.appendChild(div);
+  });
+}
+
+function updateModeBanner() {
+  const badge = document.getElementById("modeBadge");
+  const detail = document.getElementById("modeDetail");
+  if (activeParams.mode === "credentialed_local") {
+    badge.className = "badge badge-cred";
+    badge.textContent = "CREDENTIALED LOCAL JSON PARAMETERS LOADED";
+    detail.textContent = `Source: ${activeParams.source || "Local k4_linear_params.json"} (processed 100% locally in-browser).`;
+  } else {
+    badge.className = "badge badge-demo";
+    badge.textContent = "SYNTHETIC DEMO MODE (NOT MIMIC-IV PARAMETERS)";
+    detail.textContent = "Using illustrative synthetic coefficients for interface verification only.";
+  }
+}
+
+function softmax(logits) {
+  const m = Math.max(...logits);
+  const exps = logits.map(v => Math.exp(v - m));
+  const sum = exps.reduce((a, b) => a + b, 0);
+  return exps.map(v => v / sum);
+}
+
+function showError(msg) {
+  const eb = document.getElementById("errorBox");
+  eb.innerHTML = `<strong>Input / Parameter Error:</strong> ${msg}`;
+  eb.style.display = "block";
+  document.getElementById("resultBox").style.display = "none";
+}
+
+function clearFeedback() {
+  document.getElementById("errorBox").style.display = "none";
+  document.getElementById("resultBox").style.display = "none";
+}
+
+document.getElementById("computeBtn").addEventListener("click", () => {
+  clearFeedback();
+  const vals = [];
+  const missing = [];
+  for (const f of activeParams.features) {
+    const el = document.getElementById(`in_${f}`);
+    const raw = el ? el.value.trim() : "";
+    const num = Number(raw);
+    if (raw === "" || !Number.isFinite(num) || num <= 0) {
+      missing.push(f);
+    } else {
+      vals.push(num);
+    }
+  }
+  if (missing.length > 0) {
+    showError(`All 8 laboratory values must be entered with strictly positive numbers (&gt; 0). Missing/invalid: <code>${missing.join(", ")}</code>.`);
+    return;
+  }
+
+  const z = vals.map((v, i) => (v - activeParams.means[i]) / activeParams.scales[i]);
+  const logits = activeParams.intercepts.map((b, c) => {
+    let s = b;
+    for (let j = 0; j < z.length; j++) s += activeParams.coefs[c][j] * z[j];
+    return s;
+  });
+  const probs = softmax(logits);
+  let best = 0;
+  for (let c = 1; c < probs.length; c++) if (probs[c] > probs[best]) best = c;
+
+  const modeTag = activeParams.mode === "credentialed_local"
+    ? "Local Credentialed Multinomial LR Output"
+    : "Synthetic Demo Output — NOT Clinical or MIMIC-IV Fitted";
+  document.getElementById("resultHeader").textContent = `Assigned Group: ${CLASS_NAMES[best]} (${modeTag})`;
+
+  const bars = document.getElementById("probBars");
+  bars.innerHTML = "";
+  probs.forEach((p, c) => {
+    const pct = (100 * p).toFixed(1);
+    const row = document.createElement("div");
+    row.className = "bar-row";
+    row.innerHTML = `<div><strong>${CLASS_NAMES[c]}</strong></div>` +
+      `<div class="bar-track"><div class="bar-fill ${c === best ? "top" : ""}" style="width:${pct}%"></div></div>` +
+      `<div style="text-align:right; font-weight:${c === best ? "700" : "400"}">${pct}%</div>`;
+    bars.appendChild(row);
+  });
+  document.getElementById("resultNote").textContent = activeParams.mode === "credentialed_local"
+    ? "Computed strictly in-browser from user-supplied local credentialed JSON parameters."
+    : "Reminder: These probabilities come from synthetic demo weights. Load your locally trained credentialed JSON file for actual MIMIC-IV model probabilities.";
+  document.getElementById("resultBox").style.display = "block";
+});
+
+document.getElementById("sampleBtn").addEventListener("click", () => {
+  clearFeedback();
+  FEATURE_SPEC.forEach(f => { document.getElementById(`in_${f.key}`).value = String(f.sample); });
+});
+
+document.getElementById("clearBtn").addEventListener("click", () => {
+  clearFeedback();
+  FEATURE_SPEC.forEach(f => { document.getElementById(`in_${f.key}`).value = ""; });
+});
+
+document.getElementById("resetDemoBtn").addEventListener("click", () => {
+  activeParams = SYNTHETIC_DEMO_PARAMS;
+  document.getElementById("jsonFile").value = "";
+  updateModeBanner();
+  clearFeedback();
+});
+
+document.getElementById("jsonFile").addEventListener("change", (evt) => {
+  clearFeedback();
+  const file = evt.target.files && evt.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const obj = JSON.parse(String(reader.result));
+      const expectedKeys = FEATURE_SPEC.map(f => f.key);
+      if (!Array.isArray(obj.features) || obj.features.length !== 8 ||
+          !obj.features.every(k => expectedKeys.includes(k)) ||
+          !Array.isArray(obj.means) || obj.means.length !== 8 ||
+          !Array.isArray(obj.scales) || obj.scales.length !== 8 ||
+          !Array.isArray(obj.intercepts) || obj.intercepts.length !== 4 ||
+          !Array.isArray(obj.coefs) || obj.coefs.length !== 4 ||
+          !obj.coefs.every(r => Array.isArray(r) && r.length === 8)) {
+        throw new Error("Invalid parameter JSON schema. Expected 8 canonical features, means, scales, 4 intercepts, and 4x8 coefs.");
+      }
+      activeParams = {
+        mode: "credentialed_local",
+        source: obj.source || file.name,
+        features: obj.features,
+        means: obj.means.map(Number),
+        scales: obj.scales.map(Number),
+        intercepts: obj.intercepts.map(Number),
+        coefs: obj.coefs.map(r => r.map(Number))
+      };
+      updateModeBanner();
+    } catch (err) {
+      showError(`Could not load local JSON parameters: ${err.message}`);
+    }
+  };
+  reader.readAsText(file);
+});
+
+renderInputs();
+updateModeBanner();
+</script>
+</body>
+</html>

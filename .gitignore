@@ -1,0 +1,19 @@
+# Strictly exclude all credentialed clinical datasets, fitted model weights, and credentials
+*.parquet
+*.joblib
+*.npz
+*.pkl
+*.h5
+*.db
+*.sqlite
+k4_linear_params.json
+*_fitted_params.json
+data/
+outputs/
+.env
+*.local
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+catboost_info/
